@@ -36,10 +36,18 @@ jobs:
           Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name ClockStudio -ErrorAction SilentlyContinue
           Measure-App "$pwd\out\ClockStudio.exe" "NEW"
           Start-Sleep 2
-          Write-Host "RunKey:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").ClockStudio
-          Write-Host "Approved:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").ClockStudio -join ","
-          Write-Host "StartupDelay:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" -ErrorAction SilentlyContinue).StartupDelayInMSec
-          Write-Host "Task:"; cmd /c "schtasks /query /tn ClockStudio_Logon 2>&1"
+          $ErrorActionPreference = 'Continue'
+          Write-Host "---- autostart check"
+          cmd /c 'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v ClockStudio 2>&1'
+          cmd /c 'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run /v ClockStudio 2>&1'
+          cmd /c 'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize /v StartupDelayInMSec 2>&1'
+          cmd /c 'schtasks /query /tn ClockStudio_Logon 2>&1'
           Get-ChildItem "$env:APPDATA\ClockStudio" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "file: $($_.Name)" }
           if (Test-Path "$env:APPDATA\ClockStudio\startup.log") { Get-Content "$env:APPDATA\ClockStudio\startup.log" }
+          Write-Host "---- simulate logon: stop app, launch exactly like the Run entry"
+          Get-Process ClockStudio -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          $cmdline = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).ClockStudio
+          Write-Host "RUNCMD $cmdline"
+          if ($cmdline) { Start-Process cmd -ArgumentList "/c start `"`" $cmdline" -WindowStyle Hidden; Start-Sleep 5; $a = Get-Process ClockStudio -ErrorAction SilentlyContinue; Write-Host "RESULT logon-launch running=$([bool]$a)" } else { Write-Host "RESULT logon-launch NO RUN ENTRY" }
           exit 0
