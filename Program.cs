@@ -490,6 +490,7 @@ namespace ClockStudio
         }
         public void Set(string k, string val) { v[k] = val; colCache.Remove(k); Settings.Set(Id + "." + k, val); }
         public void SetColor(string k, Color c) { Set(k, (c.R * 65536 + c.G * 256 + c.B).ToString("X6")); }
+        public void SavePosNow() { v["x"] = Left.ToString(); v["y"] = Top.ToString(); SaveAll(); }
         public void SaveAll() { foreach (KeyValuePair<string, string> kv in v) Settings.Set(Id + "." + kv.Key, kv.Value); Settings.Save(); }
         public int Style { get { return Math.Max(0, Math.Min(Clocks.StyleNames.Length - 1, I("style"))); } }
 
@@ -571,7 +572,7 @@ namespace ClockStudio
                     Location = new Point(nx, ny); ClientSize = new Size(nw, nh);
                     UpdateBlur(); Invalidate();
                 }
-                else if (dragging && moved) Location = new Point(formStart.X + dx, formStart.Y + dy);
+                else if (dragging && moved) Location = Common.Arrange.Drag(this, new Point(formStart.X + dx, formStart.Y + dy));
             }
             else Cursor = CursorFor(HitEdge(e.Location));
             base.OnMouseMove(e);
@@ -1410,6 +1411,7 @@ namespace ClockStudio
                     add.DropDownItems.Add(sub);
                 }
                 root.DropDownItems.Add(add);
+                Common.Arrange.AddMenu(root, delegate { List<Form> fl = new List<Form>(); foreach (ClockForm q in Clocks_) fl.Add(q); return fl; }, delegate (Form f) { ((ClockForm)f).SavePosNow(); });
                 ToolStripMenuItem auto = new ToolStripMenuItem("Start with Windows"); auto.Checked = IsAutostart();
                 auto.Click += delegate { SetAutostart(!IsAutostart()); }; root.DropDownItems.Add(auto);
             };
@@ -1440,6 +1442,7 @@ namespace ClockStudio
                 if (me.Button == MouseButtons.Left)
                     try { typeof(NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(tray, null); } catch { }
             };
+            Common.Slim.Start(); Common.Arrange.Init(delegate { List<Form> fl = new List<Form>(); foreach (ClockForm q in Clocks_) fl.Add(q); return fl; }, delegate (Form f) { ((ClockForm)f).SavePosNow(); });
             Application.Run();
             mx.ReleaseMutex();
         }
@@ -1482,7 +1485,27 @@ namespace ClockStudio
             }
             catch { }
         }
-        public static void SetAutostart(bool on) { SetAutostartRaw(on); if (on) Approve(); }
+        public static void SetAutostart(bool on) { SetAutostartRaw(on); if (on) { Approve(); Boost(); } else { try { System.Diagnostics.ProcessStartInfo q = new System.Diagnostics.ProcessStartInfo("schtasks.exe", "/delete /tn \"ClockStudio_Logon\" /f"); q.CreateNoWindow = true; q.UseShellExecute = false; System.Diagnostics.Process.Start(q); } catch { } } }
+        // Start faster at logon: no Windows startup-apps delay, plus a logon task (runs at once, not after the desktop settles).
+        public static void Boost()
+        {
+            try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize")) k.SetValue("StartupDelayInMSec", 0, RegistryValueKind.DWord); } catch { }
+            try
+            {
+                string exe = Application.ExecutablePath; string key = "ClockStudio_Task" + exe.GetHashCode();
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\ClockStudio")) { if ((k.GetValue("TaskFor") as string) == exe) return; k.SetValue("TaskFor", exe); }
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try
+                    {
+                        System.Diagnostics.ProcessStartInfo q = new System.Diagnostics.ProcessStartInfo("schtasks.exe", "/create /tn \"ClockStudio_Logon\" /tr \"\\\"" + exe + "\\\"\" /sc onlogon /delay 0000:00 /rl limited /f");
+                        q.CreateNoWindow = true; q.UseShellExecute = false; System.Diagnostics.Process.Start(q);
+                    }
+                    catch { }
+                });
+            }
+            catch { }
+        }
         static void SetAutostartRaw(bool on)
         {
             try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey, true)) { if (on) k.SetValue("ClockStudio", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("ClockStudio", false); } } catch { }
