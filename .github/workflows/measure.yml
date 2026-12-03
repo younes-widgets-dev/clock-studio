@@ -32,12 +32,14 @@ jobs:
             $p | Stop-Process -Force
           }
           Measure-App "$pwd\old\ClockStudio.exe" "OLD"
-          reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v ClockStudio /f 2>$null
+          Remove-Item "$env:APPDATA\ClockStudio" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name ClockStudio -ErrorAction SilentlyContinue
           Measure-App "$pwd\out\ClockStudio.exe" "NEW"
           Start-Sleep 2
           Write-Host "RunKey:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").ClockStudio
           Write-Host "Approved:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").ClockStudio -join ","
           Write-Host "StartupDelay:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" -ErrorAction SilentlyContinue).StartupDelayInMSec
-          Write-Host "Task:"; schtasks /query /tn "ClockStudio_Logon" 2>&1
+          Write-Host "Task:"; cmd /c "schtasks /query /tn ClockStudio_Logon 2>&1"
           Get-ChildItem "$env:APPDATA\ClockStudio" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "file: $($_.Name)" }
           if (Test-Path "$env:APPDATA\ClockStudio\startup.log") { Get-Content "$env:APPDATA\ClockStudio\startup.log" }
+          exit 0
