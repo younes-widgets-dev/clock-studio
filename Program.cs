@@ -1435,7 +1435,7 @@ namespace ClockStudio
             if (!Settings.GetBool("autostart_init", false)) { SetAutostart(true); Settings.Set("autostart_init", true); Settings.Save(); }
             else { AutoDiag(); if (IsAutostart()) SetAutostart(true); }
             foreach (string id in Ids()) Spawn(id, 0, true);
-            tray = new NotifyIcon(); tray.Icon = SystemIcons.Application; tray.Text = "Clock Studio"; tray.Visible = true; RefreshTray();
+            tray = new NotifyIcon(); tray.Icon = Common.AppIcon.Get(); tray.Text = "Clock Studio"; tray.Visible = true; RefreshTray();
             try { TrayGuard.Install(); } catch { }
             tray.MouseClick += delegate (object so, MouseEventArgs me)
             {
