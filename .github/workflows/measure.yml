@@ -35,6 +35,16 @@ jobs:
           Remove-Item "$env:APPDATA\ClockStudio" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name ClockStudio -ErrorAction SilentlyContinue
           Measure-App "$pwd\out\ClockStudio.exe" "NEW"
+          Write-Host "---- profile (render cost)"
+          Get-Process ClockStudio -ErrorAction SilentlyContinue | Stop-Process -Force
+          $env:APP_PROF = "1"
+          $z = Start-Process "$pwd\out\ClockStudio.exe" -PassThru
+          Start-Sleep 25
+          $z.Refresh(); $zc = $z.TotalProcessorTime.TotalMilliseconds
+          Write-Host ("RESULT prof total_cpu_ms_first25s=" + [math]::Round($zc))
+          Get-Content "$env:APPDATA\ClockStudio\prof.txt" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "RESULT prof $_" }
+          Stop-Process $z -Force
+          Remove-Item Env:APP_PROF
           Write-Host "---- covered test: maximized window on top"
           Get-Process ClockStudio -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep 1
