@@ -1508,7 +1508,7 @@ namespace ClockStudio
         }
         static void SetAutostartRaw(bool on)
         {
-            try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey, true)) { if (on) k.SetValue("ClockStudio", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("ClockStudio", false); } } catch { }
+            try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) { if (on) k.SetValue("ClockStudio", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("ClockStudio", false); } } catch { }
         }
         public static void ExitAll()
         {
