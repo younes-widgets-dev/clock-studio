@@ -475,7 +475,7 @@ namespace ClockStudio
             foreach (Prop p in Props.All) { string s = Settings.Get(id + "." + p.Key, null); if (s != null) v[p.Key] = s; }
             if (!v.ContainsKey("style")) { v["style"] = defStyle.ToString(); int[] sz = Clocks.Size(defStyle); v["w"] = sz[0].ToString(); v["h"] = sz[1].ToString(); }
             if (!v.ContainsKey("x")) { v["x"] = (60 + (idx % 4) * 260).ToString(); v["y"] = (60 + (idx / 4) * 260).ToString(); }
-            tick.Tick += delegate { if (Visible) Invalidate(); };
+            tick.Tick += delegate { if (Visible && (TopMost || !Common.Cover.Covered())) Invalidate(); };
         }
         // ---- config ----
         public string S(string k) { string x; return v.TryGetValue(k, out x) ? x : Props.Def(k); }

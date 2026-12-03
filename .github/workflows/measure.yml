@@ -35,6 +35,18 @@ jobs:
           Remove-Item "$env:APPDATA\ClockStudio" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name ClockStudio -ErrorAction SilentlyContinue
           Measure-App "$pwd\out\ClockStudio.exe" "NEW"
+          Write-Host "---- covered test: maximized window on top"
+          Get-Process ClockStudio -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 1
+          $q = Start-Process "$pwd\out\ClockStudio.exe" -PassThru
+          Start-Sleep 6
+          $np = Start-Process notepad -WindowStyle Maximized -PassThru
+          Start-Sleep 6
+          $q.Refresh(); $k0 = $q.TotalProcessorTime.TotalMilliseconds
+          Start-Sleep 30
+          $q.Refresh(); $k1 = $q.TotalProcessorTime.TotalMilliseconds
+          Write-Host ("RESULT covered CPU%=" + [math]::Round(($k1-$k0)/30000*100,2))
+          Stop-Process $np -Force -ErrorAction SilentlyContinue; Stop-Process $q -Force -ErrorAction SilentlyContinue
           Start-Sleep 2
           $ErrorActionPreference = 'Continue'
           Write-Host "---- autostart check"
